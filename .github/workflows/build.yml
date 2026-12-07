@@ -32,7 +32,7 @@ jobs:
 
       - name: Clone Halium Generic Adaptation Build Tools
         run: |
-          git clone https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git -b halium-9.0 build
+          git clone --depth=1 https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git build
 
       - name: Patch Kernel Defconfig for Ubuntu Touch 20.04
         run: |
