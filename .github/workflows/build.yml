@@ -28,7 +28,7 @@ jobs:
             libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
             squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 \
             device-tree-compiler cpio abootimg android-sdk-libsparse-utils \
-            wget pxz
+            wget xz-utils
 
       - name: Clone Halium Generic Adaptation Build Tools
         run: |
