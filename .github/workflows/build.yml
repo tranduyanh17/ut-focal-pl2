@@ -45,23 +45,12 @@ jobs:
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
 
-          cat << 'EOF' >> "$DEFCONFIG_PATH"
-          CONFIG_SECURITY_APPARMOR=y
-          CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE=1
-          CONFIG_USB_CONFIGFS_RNDIS=y
-          CONFIG_NAMESPACES=y
-          CONFIG_USER_NS=y
-          CONFIG_PID_NS=y
-          CONFIG_NET_NS=y
-          CONFIG_CGROUPS=y
-          CONFIG_MEMCG=y
-          EOF
-
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
-          ./build/build.sh -b workdir || {
-            echo "=== CHI TIẾT LỖI BIÊN DỊCH ==="
-            grep -nE "error:|undefined reference|conflicting types|No rule to make target" workdir/KERNEL_OBJ/.config 2>/dev/null || true
+          set -o pipefail
+          ./build/build.sh -b workdir 2>&1 | tee workdir/build.log || {
+            echo "=== CÁC DÒNG LỖI COMPILER ==="
+            grep -nE "error:|undefined reference|conflicting types|No rule to make target|fatal error:" workdir/build.log | tail -n 30 || true
             exit 1
           }
 
