@@ -48,23 +48,22 @@ jobs:
           cat << 'EOF' >> "$DEFCONFIG_PATH"
           CONFIG_SECURITY_APPARMOR=y
           CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE=1
-          CONFIG_DEFAULT_SECURITY_APPARMOR=y
           CONFIG_USB_CONFIGFS_RNDIS=y
-          CONFIG_USB_ETH_RNDIS=y
-          CONFIG_SYSVIPC=y
           CONFIG_NAMESPACES=y
           CONFIG_USER_NS=y
           CONFIG_PID_NS=y
           CONFIG_NET_NS=y
           CONFIG_CGROUPS=y
           CONFIG_MEMCG=y
-          CONFIG_DEVTMPFS=y
-          CONFIG_DEVTMPFS_MOUNT=y
           EOF
 
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
-          ./build/build.sh -b workdir
+          ./build/build.sh -b workdir || {
+            echo "=== CHI TIẾT LỖI BIÊN DỊCH ==="
+            grep -nE "error:|undefined reference|conflicting types|No rule to make target" workdir/KERNEL_OBJ/.config 2>/dev/null || true
+            exit 1
+          }
 
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
