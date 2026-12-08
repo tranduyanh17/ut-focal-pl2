@@ -46,6 +46,8 @@ jobs:
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
           sed -i 's/CONFIG_CC_STACKPROTECTOR_STRONG=y/# CONFIG_CC_STACKPROTECTOR_STRONG is not set/' "$DEFCONFIG_PATH" || true
+          sed -i 's/CONFIG_SDCARDFS_FS=y/# CONFIG_SDCARDFS_FS is not set/' "$DEFCONFIG_PATH" || true
+          sed -i 's/CONFIG_SDCARDFS_FS=m/# CONFIG_SDCARDFS_FS is not set/' "$DEFCONFIG_PATH" || true
 
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
