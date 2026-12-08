@@ -1,60 +1,10 @@
-name: Build Ubuntu Touch 20.04 (PL2 / Halium 10)
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main, master ]
-
-jobs:
-  build-ut-focal:
-    runs-on: ubuntu-22.04
-
-    steps:
-      - name: Checkout Port Repository
-        uses: actions/checkout@v4
-
-      - name: Maximize Runner Disk Space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h
-
-      - name: Install Build Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            bc bison build-essential ccache curl flex \
-            gcc-aarch64-linux-gnu \
-            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
-            lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev \
-            libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
-            squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 \
-            device-tree-compiler cpio abootimg android-sdk-libsparse-utils \
-            wget xz-utils
-
-      - name: Clone Halium Generic Adaptation Build Tools
-        run: |
-          git clone --depth=1 https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git build
-
-      - name: Patch Kernel Defconfig for Halium 10
-        run: |
-          source deviceinfo
-          mkdir -p workdir/downloads
-          git clone --depth=1 -b "$deviceinfo_kernel_source_branch" "$deviceinfo_kernel_source" workdir/kernel
-          git clone --depth=1 https://github.com/Halium/halium-boot.git workdir/halium-boot
-
-          DEFCONFIG_PATH="workdir/kernel/arch/arm64/configs/$deviceinfo_kernel_defconfig"
-          ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
-          ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
-          sed -i 's/CONFIG_CC_STACKPROTECTOR_STRONG=y/# CONFIG_CC_STACKPROTECTOR_STRONG is not set/' "$DEFCONFIG_PATH" || true
-          sed -i -E 's/^(CONFIG_SDCARDFS_FS)=.*/# \1 is not set/' "$DEFCONFIG_PATH" || true
-
-      - name: Build halium-boot.img and Focal Rootfs Image
+- name: Build halium-boot.img and Focal Rootfs Image
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          export EXTRA_CFLAGS="-Wno-error -Wno-maybe-uninitialized"
-          export KCFLAGS="-Wno-error -Wno-maybe-uninitialized"
-          export KBUILD_CFLAGS="-Wno-error -Wno-maybe-uninitialized"
+          export EXTRA_CFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
+          export KCFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
+          export KBUILD_CFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
 
           find workdir -name "wlan_hdd_softap_tx_rx.c" -exec sed -i -E 's/(uint8_t[[:space:]]+staid)[[:space:]]*;/\1 = 0;/' {} +
           find workdir/downloads -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
@@ -63,30 +13,26 @@ jobs:
             sed -i -E 's/^(CONFIG_SDCARDFS_FS)=.*/# \1 is not set/' "$cfg" || true
           done
 
-          find workdir -path "*/fs/sdcardfs/main.c" | while read -r f; do
-            sed -i '1i #ifndef SDCARDFS_VERSION\n#define SDCARDFS_VERSION "0.1"\n#endif' "$f" || true
-          done
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          macro = '#ifndef SDCARDFS_VERSION\n#define SDCARDFS_VERSION "0.1"\n#endif\n'
+          for main_c in Path("workdir").rglob("fs/sdcardfs/main.c"):
+              text = main_c.read_text(encoding="utf-8", errors="ignore")
+              # Dọn các dòng chèn lỗi trước đó nếu có
+              lines = [
+                  ln for ln in text.splitlines(keepends=True)
+                  if "SDCARDFS_VERSION" not in ln and ln.strip() not in ("#ifndef", "#endif")
+              ]
+              cleaned = "".join(lines)
+              main_c.write_text(macro + cleaned, encoding="utf-8")
+          EOF
 
           ./build/build.sh -b workdir || {
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
             KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
             if [ -n "$KERNEL_OUT" ]; then
-              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS="-Wno-error" -j1
+              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS='-Wno-error -DSDCARDFS_VERSION=\"0.1\"' -j1
             fi
             exit 1
           }
-
-      - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
-        run: |
-          ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
-          ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
-
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ubuntu-touch-20.04-PL2-halium10
-          path: |
-            workdir/halium-boot.img
-            out/ubuntu.img
-            out/boot.img
-          retention-days: 14
