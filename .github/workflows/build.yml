@@ -23,6 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            gcc-aarch64-linux-gnu \
             git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
             lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev \
             libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
@@ -44,14 +45,17 @@ jobs:
           DEFCONFIG_PATH="workdir/kernel/arch/arm64/configs/$deviceinfo_kernel_defconfig"
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
+          sed -i 's/CONFIG_CC_STACKPROTECTOR_STRONG=y/# CONFIG_CC_STACKPROTECTOR_STRONG is not set/' "$DEFCONFIG_PATH" || true
 
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
           ./build/build.sh -b workdir || {
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
             KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
             if [ -n "$KERNEL_OUT" ]; then
-              make -C "$KERNEL_OUT" ARCH=arm64 -j1
+              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j1
             fi
             exit 1
           }
