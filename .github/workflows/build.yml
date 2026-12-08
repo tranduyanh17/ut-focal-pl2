@@ -52,12 +52,25 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          export EXTRA_CFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
-          export KCFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
-          export KBUILD_CFLAGS='-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\"0.1\"'
 
           find workdir -name "wlan_hdd_softap_tx_rx.c" -exec sed -i -E 's/(uint8_t[[:space:]]+staid)[[:space:]]*;/\1 = 0;/' {} +
           find workdir/downloads -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
+
+          QCACLD_INC_FLAGS=""
+          for d in \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/hdd/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/sap/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/mac/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/wma/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/cds/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/pld/inc" \
+            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/components/cmn_services/cmn_defs/inc"
+          do
+            [ -d "$d" ] && QCACLD_INC_FLAGS="$QCACLD_INC_FLAGS -I$(cd "$d" && pwd)"
+          done
+
+          export EXTRA_CFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC_FLAGS"
+          export KCFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC_FLAGS"
 
           find workdir -name "*defconfig*" -o -name ".config" | while read -r cfg; do
             sed -i -E 's/^(CONFIG_SDCARDFS_FS)=.*/# \1 is not set/' "$cfg" || true
@@ -81,7 +94,7 @@ jobs:
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
             KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
             if [ -n "$KERNEL_OUT" ]; then
-              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS='-Wno-error -DSDCARDFS_VERSION=\"0.1\"' -j1
+              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS="$EXTRA_CFLAGS" -j1
             fi
             exit 1
           }
