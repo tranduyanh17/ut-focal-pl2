@@ -87,6 +87,8 @@ jobs:
 
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
+          pwd
+          ls -la
           mkdir -p overlay
           touch overlay/.keep
           ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
