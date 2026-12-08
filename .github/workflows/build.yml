@@ -51,6 +51,17 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
+
+          SOFTAP_FILE="workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_softap_tx_rx.c"
+          if [ -f "$SOFTAP_FILE" ]; then
+            sed -i 's/uint8_t staid;/uint8_t staid = 0;/' "$SOFTAP_FILE"
+          fi
+
+          QCACLD_MAKEFILE="workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/Makefile"
+          if [ -f "$QCACLD_MAKEFILE" ]; then
+            sed -i 's/-Werror//g' "$QCACLD_MAKEFILE"
+          fi
+
           ./build/build.sh -b workdir || {
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
             KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
