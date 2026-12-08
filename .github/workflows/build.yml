@@ -1,4 +1,4 @@
-name: Build Ubuntu Touch 20.04 (PL2 / Halium 9)
+name: Build Ubuntu Touch 20.04 (PL2 / Halium 10)
 
 on:
   workflow_dispatch:
@@ -34,12 +34,12 @@ jobs:
         run: |
           git clone --depth=1 https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git build
 
-      - name: Patch Kernel Defconfig for Ubuntu Touch 20.04
+      - name: Patch Kernel Defconfig for Halium 10
         run: |
           source deviceinfo
           mkdir -p workdir/downloads
           git clone --depth=1 -b "$deviceinfo_kernel_source_branch" "$deviceinfo_kernel_source" workdir/kernel
-          git clone --depth=1 https://github.com/Halium/halium-boot.git workdir/halium-boot
+          git clone --depth=1 -b halium-10.0 https://github.com/Halium/halium-boot.git workdir/halium-boot || git clone --depth=1 https://github.com/Halium/halium-boot.git workdir/halium-boot
 
           DEFCONFIG_PATH="workdir/kernel/arch/arm64/configs/$deviceinfo_kernel_defconfig"
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
@@ -47,10 +47,12 @@ jobs:
 
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
-          set -o pipefail
-          ./build/build.sh -b workdir 2>&1 | tee workdir/build.log || {
-            echo "=== CÁC DÒNG LỖI COMPILER ==="
-            grep -nE "error:|undefined reference|conflicting types|No rule to make target|fatal error:" workdir/build.log | tail -n 30 || true
+          ./build/build.sh -b workdir || {
+            echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
+            KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
+            if [ -n "$KERNEL_OUT" ]; then
+              make -C "$KERNEL_OUT" ARCH=arm64 -j1
+            fi
             exit 1
           }
 
@@ -62,7 +64,7 @@ jobs:
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-touch-20.04-PL2-halium9
+          name: ubuntu-touch-20.04-PL2-halium10
           path: |
             workdir/halium-boot.img
             out/ubuntu.img
