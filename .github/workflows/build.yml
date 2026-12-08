@@ -40,7 +40,7 @@ jobs:
           source deviceinfo
           mkdir -p workdir/downloads
           git clone --depth=1 -b "$deviceinfo_kernel_source_branch" "$deviceinfo_kernel_source" workdir/kernel
-          git clone --depth=1 -b halium-10.0 https://github.com/Halium/halium-boot.git workdir/halium-boot
+          git clone --depth=1 https://github.com/Halium/halium-boot.git workdir/halium-boot
 
           DEFCONFIG_PATH="workdir/kernel/arch/arm64/configs/$deviceinfo_kernel_defconfig"
           ./workdir/halium-boot/check-kernel-config "$DEFCONFIG_PATH" -w || true
