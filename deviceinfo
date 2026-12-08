@@ -3,11 +3,11 @@ deviceinfo_manufacturer="HMD Global"
 deviceinfo_codename="PL2"
 deviceinfo_arch="aarch64"
 
-# Cấu hình Halium & Ubuntu Touch 20.04 (Focal)
-deviceinfo_halium_version="9"
+# Cấu hình Halium 10 & Ubuntu Touch 20.04 (Focal)
+deviceinfo_halium_version="10"
 deviceinfo_ubuntu_touch_release="focal"
 
-# Nguồn Kernel (LineageOS 17.1 SDM660 cho Nokia)
+# Nguồn Kernel LineageOS 17.1 (Android 10) cho Nokia SDM660
 deviceinfo_kernel_source="https://github.com/LineageOS/android_kernel_nokia_sdm660.git"
 deviceinfo_kernel_source_branch="lineage-17.1"
 deviceinfo_kernel_defconfig="nokia_defconfig"
@@ -17,8 +17,8 @@ deviceinfo_kernel_image_name="Image.gz-dtb"
 
 # Thông số boot image cho Nokia 6.1 (PL2)
 deviceinfo_bootimg_header_version="0"
-deviceinfo_bootimg_os_version="9.0.0"
-deviceinfo_bootimg_os_patch_level="2020-01"
+deviceinfo_bootimg_os_version="10.0.0"
+deviceinfo_bootimg_os_patch_level="2020-10"
 deviceinfo_flash_offset_base="0x00000000"
 deviceinfo_flash_offset_kernel="0x00008000"
 deviceinfo_flash_offset_ramdisk="0x01000000"
@@ -26,9 +26,9 @@ deviceinfo_flash_offset_second="0x00f00000"
 deviceinfo_flash_offset_tags="0x00000100"
 deviceinfo_flash_pagesize="4096"
 
-# Tham số cmdline quan trọng cho A/B SDM660 + Halium 9 initrd
+# Tham số cmdline cho A/B SDM660 + Halium 10
 deviceinfo_kernel_cmdline="console=tty0 androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x37 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 sched_enable_hmp=1 sched_enable_power_aware=1 service_locator.enable=1 swiotlb=1 firmware_class.path=/vendor/firmware_mnt/image loop.max_part=7 buildvariant=userdebug"
 
-# Đường dẫn tải rootfs Ubuntu Touch 20.04 (Focal) & Halium 9 GSI từ UBports
+# Rootfs Focal & Halium 10 GSI từ UBports
 deviceinfo_rootfs_url="https://ci.ubports.com/job/focal-hybris-rootfs-arm64/job/master/lastSuccessfulBuild/artifact/ubuntu-touch-hybris-focal-arm64-rootfs.tar.gz"
-deviceinfo_halium_gsi_url="https://ci.ubports.com/job/halium-9.0-arm64/lastSuccessfulBuild/artifact/android-rootfs.img"
+deviceinfo_halium_gsi_url="https://ci.ubports.com/job/halium-10.0-arm64/lastSuccessfulBuild/artifact/android-rootfs.img"
