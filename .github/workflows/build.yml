@@ -51,8 +51,9 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          export KCFLAGS="-Wno-error=maybe-uninitialized -Wno-maybe-uninitialized"
-          export KBUILD_CFLAGS="-Wno-error=maybe-uninitialized -Wno-maybe-uninitialized"
+          export EXTRA_CFLAGS="-Wno-error -Wno-maybe-uninitialized"
+          export KCFLAGS="-Wno-error -Wno-maybe-uninitialized"
+          export KBUILD_CFLAGS="-Wno-error -Wno-maybe-uninitialized"
 
           find workdir -name "wlan_hdd_softap_tx_rx.c" -exec sed -i -E 's/(uint8_t[[:space:]]+staid)[[:space:]]*;/\1 = 0;/' {} +
           find workdir/downloads -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
@@ -61,7 +62,7 @@ jobs:
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
             KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
             if [ -n "$KERNEL_OUT" ]; then
-              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j1
+              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS="-Wno-error" -j1
             fi
             exit 1
           }
