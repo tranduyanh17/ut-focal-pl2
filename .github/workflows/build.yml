@@ -54,23 +54,16 @@ jobs:
           export CROSS_COMPILE=aarch64-linux-gnu-
 
           find workdir -name "wlan_hdd_softap_tx_rx.c" -exec sed -i -E 's/(uint8_t[[:space:]]+staid)[[:space:]]*;/\1 = 0;/' {} +
-          find workdir/downloads -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
+          find workdir -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
 
-          QCACLD_INC_FLAGS=""
-          for d in \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/hdd/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/sap/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/mac/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/wma/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/cds/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/pld/inc" \
-            "workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/components/cmn_services/cmn_defs/inc"
-          do
-            [ -d "$d" ] && QCACLD_INC_FLAGS="$QCACLD_INC_FLAGS -I$(cd "$d" && pwd)"
-          done
+          QCACLD_INC=""
+          while IFS= read -r hdr; do
+            inc_dir="$(dirname "$hdr")"
+            QCACLD_INC="$QCACLD_INC -I$inc_dir"
+          done < <(find workdir -path "*qcacld-3.0*" -name "wlan_hdd_includes.h" 2>/dev/null)
 
-          export EXTRA_CFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC_FLAGS"
-          export KCFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC_FLAGS"
+          export EXTRA_CFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC"
+          export KCFLAGS="-Wno-error -Wno-maybe-uninitialized -DSDCARDFS_VERSION=\\\"0.1\\\" $QCACLD_INC"
 
           find workdir -name "*defconfig*" -o -name ".config" | while read -r cfg; do
             sed -i -E 's/^(CONFIG_SDCARDFS_FS)=.*/# \1 is not set/' "$cfg" || true
@@ -90,14 +83,7 @@ jobs:
               main_c.write_text(macro + cleaned, encoding="utf-8")
           EOF
 
-          ./build/build.sh -b workdir || {
-            echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
-            KERNEL_OUT=$(find workdir -maxdepth 3 -name "KERNEL_OBJ" -type d | head -n 1)
-            if [ -n "$KERNEL_OUT" ]; then
-              make -C "$KERNEL_OUT" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- EXTRA_CFLAGS="$EXTRA_CFLAGS" -j1
-            fi
-            exit 1
-          }
+          ./build/build.sh -b workdir
 
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
