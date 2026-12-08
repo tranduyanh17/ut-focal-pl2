@@ -51,16 +51,11 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
+          export KCFLAGS="-Wno-error=maybe-uninitialized -Wno-maybe-uninitialized"
+          export KBUILD_CFLAGS="-Wno-error=maybe-uninitialized -Wno-maybe-uninitialized"
 
-          SOFTAP_FILE="workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_softap_tx_rx.c"
-          if [ -f "$SOFTAP_FILE" ]; then
-            sed -i 's/uint8_t staid;/uint8_t staid = 0;/' "$SOFTAP_FILE"
-          fi
-
-          QCACLD_MAKEFILE="workdir/downloads/android_kernel_nokia_sdm660/drivers/staging/qcacld-3.0/Makefile"
-          if [ -f "$QCACLD_MAKEFILE" ]; then
-            sed -i 's/-Werror//g' "$QCACLD_MAKEFILE"
-          fi
+          find workdir -name "wlan_hdd_softap_tx_rx.c" -exec sed -i -E 's/(uint8_t[[:space:]]+staid)[[:space:]]*;/\1 = 0;/' {} +
+          find workdir/downloads -path "*qcacld-3.0*" -name "Makefile" -exec sed -i 's/-Werror//g' {} +
 
           ./build/build.sh -b workdir || {
             echo "=== CHẠY LẠI ĐƠN LUỒNG (-j1) ĐỂ BẮT CHÍNH XÁC DÒNG ERROR ==="
