@@ -85,22 +85,33 @@ jobs:
 
           ./build/build.sh -b workdir
 
-      - name: Prepare Flashable Images (Skipped Overlay Block)
+      - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
-          ls -la workdir out 2>/dev/null || true
-          mkdir -p overlay
-          touch overlay/.keep
-          ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota || true
+          mkdir -p overlay out
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          script = Path("build/system-image-from-ota.sh")
+          if script.exists():
+              lines = script.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+              new_lines = []
+              for line in lines:
+                  if "cp -av" in line and "overlay" in line:
+                      indent = line[:len(line) - len(line.lstrip())]
+                      new_lines.append(f'{indent}if [ -d overlay ] && [ -n "$(ls -A overlay 2>/dev/null)" ]; then cp -av overlay/. "$dir/"; fi\n')
+                  else:
+                      new_lines.append(line)
+              script.write_text("".join(new_lines), encoding="utf-8")
+          EOF
+          ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
+          ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
 
       - name: Upload Build Artifacts
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ubuntu-touch-20.04-PL2-halium10
-          if-no-files-found: warn
           path: |
             workdir/halium-boot.img
-            workdir/device_PL2_usrmerge.tar.xz
             out/ubuntu.img
             out/boot.img
           retention-days: 14
