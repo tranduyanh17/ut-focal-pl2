@@ -115,13 +115,11 @@ jobs:
           mkdir -p out
           ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
           ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
+          ls -lh out/
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ubuntu-touch-20.04-PL2-halium10
-          path: |
-            workdir/halium-boot.img
-            out/ubuntu.img
-            out/boot.img
+          path: out/
           retention-days: 14
