@@ -50,6 +50,31 @@ jobs:
 
       - name: Build halium-boot.img and Focal Rootfs Image
         run: |
+          mkdir -p overlay
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          for p in Path("build").rglob("*"):
+              if not p.is_file():
+                  continue
+              try:
+                  text = p.read_text(encoding="utf-8")
+              except Exception:
+                  continue
+              if "overlay/*" in text:
+                  print("Patching before build.sh:", p)
+                  text = text.replace(
+                      "cp -av 'overlay/*'",
+                      'cp -av overlay/. "$dir/" 2>/dev/null || true'
+                  )
+                  text = text.replace(
+                      'cp -av "overlay/*"',
+                      'cp -av overlay/. "$dir/" 2>/dev/null || true'
+                  )
+                  text = text.replace("overlay/*", "overlay/.")
+                  p.write_text(text, encoding="utf-8")
+          EOF
+
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
 
@@ -87,30 +112,7 @@ jobs:
 
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
-          mkdir -p overlay out
-          python3 - <<'EOF'
-          from pathlib import Path
-
-          for p in Path(".").rglob("*"):
-              if ".git" in p.parts or not p.is_file() or p.stat().st_size > 2_000_000:
-                  continue
-              try:
-                  text = p.read_text(encoding="utf-8")
-              except Exception:
-                  continue
-              if "overlay/*" in text:
-                  print("Patched file:", p)
-                  text = text.replace(
-                      "cp -av 'overlay/*'",
-                      'cp -av overlay/. "${dir:-workdir/tmp}/" 2>/dev/null || true'
-                  )
-                  text = text.replace(
-                      'cp -av "overlay/*"',
-                      'cp -av overlay/. "${dir:-workdir/tmp}/" 2>/dev/null || true'
-                  )
-                  text = text.replace("overlay/*", "overlay/.")
-                  p.write_text(text, encoding="utf-8")
-          EOF
+          mkdir -p out
           ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
           ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
 
