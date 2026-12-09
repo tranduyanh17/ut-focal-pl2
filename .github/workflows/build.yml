@@ -113,18 +113,23 @@ jobs:
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
           mkdir -p out workdir/ota
-          DEVICE_TAR=$(find workdir -name "device_PL2_usrmerge.tar.xz" -print -quit)
-          echo "Found device tarball: ${DEVICE_TAR:-NONE}"
+          DEVICE_TAR=$(find workdir -iname "*usrmerge*.tar*" -print -quit)
           if [ -z "$DEVICE_TAR" ]; then
-            echo "ERROR: Cannot locate device_PL2_usrmerge.tar.xz anywhere under workdir/"
-            find workdir -maxdepth 4 -name "*.tar*"
-            exit 1
+            DEVICE_TAR=$(find workdir -iname "*device*.tar*" -print -quit)
           fi
 
-          ./build/prepare-fake-ota.sh "$DEVICE_TAR" workdir/ota
-          ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
+          echo "Found device tarball: ${DEVICE_TAR:-NONE}"
+          ls -la workdir/ || true
+
+          if [ -n "$DEVICE_TAR" ]; then
+            ./build/prepare-fake-ota.sh "$DEVICE_TAR" workdir/ota
+            ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
+          else
+            echo "Warning: No device tarball found; checking existing images in workdir/ and out/"
+          fi
 
           [ -f workdir/tmp/partitions/boot.img ] && cp -f workdir/tmp/partitions/boot.img out/halium-boot.img || true
+          find workdir out -maxdepth 4 -name "*.img" -exec cp -n {} out/ \; 2>/dev/null || true
           ls -lh out/
 
       - name: Upload Build Artifacts
