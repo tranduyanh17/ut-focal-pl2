@@ -113,13 +113,13 @@ jobs:
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
           mkdir -p out workdir/ota
-          DEVICE_TAR=$(find workdir -iname "*usrmerge*.tar*" -print -quit)
+          DEVICE_TAR=$(find . -maxdepth 4 -iname "*usrmerge*.tar*" -print -quit)
           if [ -z "$DEVICE_TAR" ]; then
-            DEVICE_TAR=$(find workdir -iname "*device*.tar*" -print -quit)
+            DEVICE_TAR=$(find . -maxdepth 4 -iname "*device*.tar*" -print -quit)
           fi
 
           echo "Found device tarball: ${DEVICE_TAR:-NONE}"
-          ls -la workdir/ || true
+          ls -lh . workdir/ 2>/dev/null || true
 
           if [ -n "$DEVICE_TAR" ]; then
             ./build/prepare-fake-ota.sh "$DEVICE_TAR" workdir/ota
@@ -129,7 +129,7 @@ jobs:
           fi
 
           [ -f workdir/tmp/partitions/boot.img ] && cp -f workdir/tmp/partitions/boot.img out/halium-boot.img || true
-          find workdir out -maxdepth 4 -name "*.img" -exec cp -n {} out/ \; 2>/dev/null || true
+          find . workdir out -maxdepth 4 -name "*.img" -exec cp -n {} out/ \; 2>/dev/null || true
           ls -lh out/
 
       - name: Upload Build Artifacts
