@@ -91,28 +91,25 @@ jobs:
           python3 - <<'EOF'
           from pathlib import Path
 
-          for root_name in ("build", "workdir"):
-              root = Path(root_name)
-              if not root.exists():
+          for p in Path(".").rglob("*"):
+              if ".git" in p.parts or not p.is_file() or p.stat().st_size > 2_000_000:
                   continue
-              for p in root.rglob("*"):
-                  if not p.is_file() or p.stat().st_size > 2_000_000:
-                      continue
-                  try:
-                      text = p.read_text(encoding="utf-8")
-                  except Exception:
-                      continue
-                  if "overlay/*" in text:
-                      print("Found and patching:", p)
-                      updated = text.replace(
-                          "cp -av 'overlay/*'",
-                          'cp -av overlay/. "${dir:-/home/runner/work/ut-focal-pl2/ut-focal-pl2/workdir/tmp/}" 2>/dev/null || true'
-                      )
-                      updated = updated.replace(
-                          'cp -av "overlay/*"',
-                          'cp -av overlay/. "${dir:-/home/runner/work/ut-focal-pl2/ut-focal-pl2/workdir/tmp/}" 2>/dev/null || true'
-                      )
-                      p.write_text(updated, encoding="utf-8")
+              try:
+                  text = p.read_text(encoding="utf-8")
+              except Exception:
+                  continue
+              if "overlay/*" in text:
+                  print("Patched file:", p)
+                  text = text.replace(
+                      "cp -av 'overlay/*'",
+                      'cp -av overlay/. "${dir:-workdir/tmp}/" 2>/dev/null || true'
+                  )
+                  text = text.replace(
+                      'cp -av "overlay/*"',
+                      'cp -av overlay/. "${dir:-workdir/tmp}/" 2>/dev/null || true'
+                  )
+                  text = text.replace("overlay/*", "overlay/.")
+                  p.write_text(text, encoding="utf-8")
           EOF
           ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
           ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
