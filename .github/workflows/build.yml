@@ -88,21 +88,8 @@ jobs:
       - name: Prepare Flashable Images (ubuntu.img + halium-boot.img)
         run: |
           mkdir -p overlay out
-          python3 - <<'EOF'
-          from pathlib import Path
-
-          script = Path("build/system-image-from-ota.sh")
-          if script.exists():
-              lines = script.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
-              new_lines = []
-              for line in lines:
-                  if "cp -av" in line and "overlay" in line:
-                      indent = line[:len(line) - len(line.lstrip())]
-                      new_lines.append(f'{indent}if [ -d overlay ] && [ -n "$(ls -A overlay 2>/dev/null)" ]; then cp -av overlay/. "$dir/"; fi\n')
-                  else:
-                      new_lines.append(line)
-              script.write_text("".join(new_lines), encoding="utf-8")
-          EOF
+          grep -rn "overlay/\*" build/ || true
+          grep -rl "overlay/\*" build/ | xargs -r sed -i "s|cp -av 'overlay/\*'|cp -av overlay/.|g; s|overlay/\*|overlay/.|g"
           ./build/prepare-fake-ota.sh workdir/device_PL2_usrmerge.tar.xz workdir/ota
           ./build/system-image-from-ota.sh workdir/ota/ubuntu_command out/
 
